@@ -25,15 +25,15 @@ Tài liệu này là chỗ duy nhất các phần khác cần đọc để làm 
 
 | Tình huống | Mũ làm gì |
 |---|---|
-| Vừa cài quai | Gửi ngay, sau đó 10 giây/lần trong 2 phút |
-| Đang cài (sau 2 phút) | 5 phút/lần |
-| Tháo quai | Gửi ngay 1 lần "chưa cài", rồi im hẳn |
+| Vừa cài quai | Gửi ngay |
+| Đang cài | 3 phút đầu: 10 giây/lần. Sau đó lặp: im 5 phút, rồi gửi 10 giây/lần trong 1 phút |
+| Tháo quai | Gửi "chưa cài" ngay, gửi lại thêm 3 lần cách nhau 3 giây, rồi im hẳn |
 
 ### Pi xử lý
 
 - Chưa nhận gói nào sau **15 giây** từ lúc chạy → cảnh báo.
 - Gói "chưa cài" → cảnh báo.
-- Đang cài mà quá **5 phút 30 giây** không nhận gói → cảnh báo mất tín hiệu.
+- Đang cài mà quá **7 phút** không nhận gói → cảnh báo mất tín hiệu.
 
 ## 2. Pi: helmet_monitor → chương trình chính (tuỳ chọn)
 

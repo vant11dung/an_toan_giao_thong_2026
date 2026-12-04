@@ -72,8 +72,10 @@ class HelmetScanner:
         if self._last_seq.get(pkt.address) != pkt.seq:
             self._last_seq[pkt.address] = pkt.seq
             log.info(
-                "Mũ %s: %s, seq=%d, sóng %d dBm",
-                pkt.address, "ĐÃ CÀI" if pkt.buckled else "CHƯA CÀI", pkt.seq, pkt.rssi,
+                "Mũ %s: %s, pin %s, seq=%d, sóng %d dBm",
+                pkt.address, "ĐÃ CÀI" if pkt.buckled else "CHƯA CÀI",
+                "chưa đo" if pkt.battery is None else f"{pkt.battery}%",
+                pkt.seq, pkt.rssi,
             )
         self.on_packet(pkt)
 

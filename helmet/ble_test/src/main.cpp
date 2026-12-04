@@ -1,7 +1,7 @@
 // =====================================================================
 // ble_test — thử BLE của ESP32-C3 với điện thoại (app nRF Connect).
 //
-// Đấu công tắc lưỡi gà (reed): 1 chân vào GPIO 4, chân kia vào GND.
+// Đấu công tắc lưỡi gà (reed): 1 chân vào GPIO 1, chân kia vào GND.
 // Test được 3 thứ:
 //   1. Điện thoại THẤY và KẾT NỐI được ESP32 (tên "ATGT-TEST").
 //   2. ESP32 -> điện thoại: mỗi 1 giây NOTIFY một dòng chữ "dem=..., quai=...".
@@ -22,7 +22,7 @@
 #define TX_CHAR_UUID "f08cbe01-5247-4130-bd80-c2f24294a3b7"   // ESP32 -> điện thoại (READ + NOTIFY)
 #define RX_CHAR_UUID "f08cbe02-5247-4130-bd80-c2f24294a3b7"   // điện thoại -> ESP32 (WRITE)
 
-#define REED_PIN 4         // Chân nối công tắc lưỡi gà (chân kia nối GND)
+#define REED_PIN 1         // Chân nối công tắc lưỡi gà (chân kia nối GND)
 #define REED_ACTIVE_LOW 1  // Có nam châm -> lưỡi gà đóng -> chân về GND -> LOW = "đã cài".
                            // Nếu thấy chạy NGƯỢC (xa nam châm lại báo DA CAI) thì đổi thành 0.
 #define REED_DEBOUNCE_MS 200   // Trạng thái phải giữ nguyên 200 ms mới tính (giống firmware thật)

@@ -7,7 +7,11 @@ HELMET_MAC = None
 
 # ---------- Mốc thời gian (giây) ----------
 WAIT_FIRST_S = 15      # Chương trình chạy xong mà 15 giây chưa thấy mũ -> cảnh báo
-LOST_AFTER_S = 330     # Đang cài mà 5 phút 30 giây không nhận gói nào -> mất tín hiệu
+LOST_AFTER_S = 420     # Đang cài mà 7 phút không nhận gói nào -> mất tín hiệu
+                       # (mũ ngủ 5 phút rồi gửi dày 1 phút, tức là lỡ cả đợt gửi dày mới báo)
+
+# ---------- Pin mũ ----------
+BATTERY_LOW_PCT = 20   # Pin mũ dưới 20% -> màn "ĐÃ CÀI" hiện thêm "PIN MŨ YẾU" (không kêu còi)
 
 # ---------- GPIO ----------
 # Orange Pi đánh số chân GPIO theo "chip" + "line". Cách tìm số: xem helmet/README.md mục Pi.

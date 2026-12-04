@@ -6,11 +6,11 @@ Project riêng để kiểm tra BLE của ESP32 cùng công tắc lưỡi gà (r
 
 | Lưỡi gà | ESP32-C3 |
 |---|---|
-| Chân 1 | GPIO 4 |
+| Chân 1 | GPIO 1 |
 | Chân 2 | GND |
 
 Lưỡi gà 2 chân không phân cực, đấu chiều nào cũng được. Không cần điện trở (dùng pull-up nội).
-Nếu là **module lưỡi gà 3 chân**: `S` → GPIO 4, `+` → 3V3, `-` → GND.
+Nếu là **module lưỡi gà 3 chân**: `S` → GPIO 1, `+` → 3V3, `-` → GND.
 
 ## 1. Nạp code
 
@@ -55,7 +55,7 @@ Qua hết 8 bước là BLE của ESP32 ổn, chuyển sang firmware mũ thật 
 
 ## Lỗi hay gặp
 
-- **Nam châm lại gần mà không đổi:** kiểm tra dây có cắm đúng GPIO 4 và GND; thử nam châm mạnh hơn hoặc xoay hướng (lưỡi gà nhạy nhất khi nam châm nằm dọc theo thân ống).
+- **Nam châm lại gần mà không đổi:** kiểm tra dây có cắm đúng GPIO 1 và GND; thử nam châm mạnh hơn hoặc xoay hướng (lưỡi gà nhạy nhất khi nam châm nằm dọc theo thân ống).
 - **Báo ngược:** lưỡi gà loại thường đóng (NC) hoặc module 3 chân → đổi `REED_ACTIVE_LOW` thành `0`.
 - **Không thấy `ATGT-TEST`:** bật Bluetooth **và Vị trí (Location)** trên Android; xem Serial có dòng `Dang quang ba` không.
 - **Serial không in gì:** kiểm tra `-DARDUINO_USB_CDC_ON_BOOT=1` trong `platformio.ini`, rút cắm lại cáp.

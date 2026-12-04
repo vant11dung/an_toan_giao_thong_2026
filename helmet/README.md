@@ -24,13 +24,14 @@ Kế hoạch chi tiết: [docs/KE_HOACH_MU_BAO_HIEM.md](../docs/KE_HOACH_MU_BAO_
 
 | Linh kiện | Nối vào |
 |---|---|
-| Công tắc từ, chân 1 | GPIO 4 |
+| Công tắc từ, chân 1 | GPIO 1 |
 | Công tắc từ, chân 2 | GND |
-| **Điện trở 10 kΩ** | GPIO 4 ↔ 3V3 (**bắt buộc**, xem `firmware/include/config.h`) |
-| TP4056 OUT+ | 5V (qua jack 2.54) |
-| TP4056 OUT− | GND (qua jack 2.54) |
+| **Điện trở 10 kΩ** | GPIO 1 ↔ 3V3 (**bắt buộc**, xem `firmware/include/config.h`) |
+| Pin LiPo, dây đỏ (+) | **5V** (qua jack 2.54). **Không** cắm vào 3V3 |
+| Pin LiPo, dây đen (−) | GND (qua jack 2.54) |
 
-Pin LiPo nối vào B+ / B− của TP4056. Hết pin thì rút jack, cắm TP4056 đi sạc.
+Không có mạch sạc trên mũ: hết pin thì rút jack, sạc bằng bộ sạc LiPo ngoài.
+Sơ đồ đầy đủ, cách sạc, cách đo pin: [docs/SO_DO_CHAN_VA_PIN.md](../docs/SO_DO_CHAN_VA_PIN.md).
 
 ### Nạp code
 
@@ -50,10 +51,14 @@ Serial cũng chỉ hiện vài dòng mỗi lần mũ thức dậy rồi mất k�
 ### Thử với điện thoại (app nRF Connect, tab Scanner)
 
 1. Tìm `ATGT-HELMET-01`, mở phần "Manufacturer data": thấy `0xFFFF` + `41 54 02 ...`.
-2. Cài quai (đưa nam châm vào): byte thứ 4 sau `41 54` = `01`, gói mới cứ 10 giây một lần.
-3. Tháo quai: có ngay gói với byte đó = `00`, sau đó im hẳn.
+2. Cài quai (đưa nam châm vào): byte thứ 4 sau `41 54` = `01`, gói mới cứ 10 giây một lần trong 3 phút đầu. Sau đó lặp: im 5 phút, rồi 1 phút gửi dày (10 giây một lần).
+3. Tháo quai: có ngay gói với byte đó = `00`, lặp lại thêm 3 lần cách nhau 3 giây, sau đó im hẳn.
 
-Chạy bằng pin thật thì đặt `DEBUG_SERIAL 0` trong `config.h` rồi nạp lại.
+Các bước trên là khi `TEST_MODE 0`. Để `TEST_MODE 1` thì mũ phát liên tục, không ngủ.
+
+Chưa đấu mạch đo pin vào GPIO 3 thì đặt `BATTERY_ENABLED 0` trong `config.h`.
+
+Chạy bằng pin thật thì đặt `TEST_MODE 0` và `DEBUG_SERIAL 0` trong `config.h` rồi nạp lại.
 
 ---
 

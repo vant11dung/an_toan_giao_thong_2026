@@ -9,7 +9,7 @@ Các trạng thái (docs/KE_HOACH_MU_BAO_HIEM.md mục 6.1):
     OK        : mũ báo đã cài quai
     NO_HELMET : hết 15 giây đầu mà không thấy mũ       -> còi + "CHƯA CÀI QUAI MŨ!"
     UNBUCKLED : mũ báo chưa cài / vừa tháo quai         -> còi + "CHƯA CÀI QUAI MŨ!"
-    LOST      : đang cài mà quá 5 phút 30 giây im lặng  -> còi + "MẤT TÍN HIỆU MŨ!"
+    LOST      : đang cài mà quá 7 phút im lặng          -> còi + "MẤT TÍN HIỆU MŨ!"
 """
 
 import asyncio
@@ -54,6 +54,14 @@ def decide(now, started_at, last):
     return OK
 
 
+def screen_for(state, left, battery):
+    """Chọn chữ và màu cho màn hình. battery = % pin mũ, None = chưa đo."""
+    title, subtitle, fg, bg = SCREENS[state]
+    if state == OK and battery is not None and battery < config.BATTERY_LOW_PCT:
+        subtitle = f"PIN MŨ YẾU: {battery}%"
+    return title, subtitle.format(left=left), fg, bg
+
+
 async def run():
     started_at = time.monotonic()
     last = None      # (buckled, seen_at) của gói gần nhất
@@ -94,10 +102,9 @@ async def run():
                     msg = {"online": online, "buckled": state == OK, "battery": battery if online else None}
                     udp.sendto(json.dumps(msg).encode(), config.UDP_TARGET)
 
-            # Vẽ lại màn khi trạng thái đổi, hoặc số giây đếm ngược đổi
+            # Vẽ lại màn khi trạng thái, số giây đếm ngược hoặc % pin yếu đổi
             left = max(0, int(config.WAIT_FIRST_S - (now - started_at) + 0.999))
-            title, subtitle, fg, bg = SCREENS[state]
-            subtitle = subtitle.format(left=left)
+            title, subtitle, fg, bg = screen_for(state, left, battery)
             if (title, subtitle) != shown:
                 shown = (title, subtitle)
                 display.show(title, subtitle, fg, bg)

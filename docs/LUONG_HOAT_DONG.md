@@ -1,6 +1,6 @@
 # Luồng hoạt động: Cảnh báo cài quai mũ bảo hiểm
 
-Cập nhật: 26/11/2026 · Viết cho: Minh · Đọc file này trước, rồi mới đọc [KE_HOACH_MU_BAO_HIEM.md](KE_HOACH_MU_BAO_HIEM.md) nếu cần chi tiết (tính pin, lý do chọn).
+Cập nhật: 04/12/2026 · Viết cho: Minh · Đọc file này trước, rồi mới đọc [KE_HOACH_MU_BAO_HIEM.md](KE_HOACH_MU_BAO_HIEM.md) nếu cần chi tiết (tính pin, lý do chọn).
 
 ---
 
@@ -46,13 +46,13 @@ Toàn bộ code nằm trong `an_toan_giao_thong_2026/helmet/`. Có **3 thư mụ
 | # | Bạn làm gì | Mũ (ESP32) làm gì | Xe (Pi) làm gì | Màn hình | Còi |
 |---|---|---|---|---|---|
 | 1 | Mũ để trên kệ, quai mở | **Ngủ sâu**, không phát gì, gần như không tốn pin | (xe tắt) | — | — |
-| 2 | **Cài quai** | Lưỡi gà đóng → chip **thức dậy ngay** → phát "đã cài" 0.3 giây → ngủ 10 giây → lặp lại | (xe tắt) | — | — |
-| 3 | **Mở chìa** | Vẫn phát "đã cài" mỗi 10 giây | Pi khởi động (~20–40 giây), chương trình chạy, **chờ tối đa 15 giây** | `ĐANG TÌM MŨ – còn 15 giây` | im |
+| 2 | **Cài quai** | Lưỡi gà đóng → chip **thức dậy ngay** → phát "đã cài" 0.3 giây → ngủ 10 giây → lặp lại. Sau 3 phút thì: ngủ 5 phút → gửi dày 1 phút → lặp lại | (xe tắt) | — | — |
+| 3 | **Mở chìa** | Vẫn phát "đã cài" mỗi 10 giây (nếu mới cài chưa quá 3 phút) | Pi khởi động (~20–40 giây), chương trình chạy, **chờ tối đa 15 giây** | `ĐANG TÌM MŨ – còn 15 giây` | im |
 | 4 | — | — | Nghe thấy "đã cài" | `ĐÃ CÀI QUAI MŨ` (nền xanh) | im |
-| 5 | Đi xe | Sau 2 phút kể từ lúc cài: chuyển sang phát **5 phút/lần** | Mỗi gói nhận được là "mũ vẫn ổn" | `ĐÃ CÀI QUAI MŨ` | im |
-| 6 | **Tháo quai giữa đường** | Lưỡi gà hở → chip **thức dậy ngay** → phát "chưa cài" → **ngủ hẳn** | Nghe thấy "chưa cài" | `CHƯA CÀI QUAI MŨ! – Hãy cài quai` (nền đỏ) | **bíp bíp** |
+| 5 | Đi xe | Hết 3 phút đầu thì lặp: **ngủ 5 phút → phát "đã cài" 10 giây/lần trong 1 phút** | Mỗi gói nhận được là "mũ vẫn ổn" | `ĐÃ CÀI QUAI MŨ` (pin mũ dưới 20% thì thêm `PIN MŨ YẾU: xx%`) | im |
+| 6 | **Tháo quai giữa đường** | Lưỡi gà hở → chip **thức dậy ngay** → phát "chưa cài", lặp lại thêm 3 lần cách nhau 3 giây → **ngủ hẳn** | Nghe thấy "chưa cài" | `CHƯA CÀI QUAI MŨ! – Hãy cài quai` (nền đỏ) | **bíp bíp** |
 | 7 | Cài lại quai | Như bước 2 | Nghe "đã cài" | `ĐÃ CÀI QUAI MŨ` | tắt |
-| 8 | Tắt xe | Vẫn phát 5 phút/lần tới khi tháo quai | Tắt nguồn | — | — |
+| 8 | Tắt xe | Vẫn lặp nhịp ở bước 5 tới khi tháo quai (**nhớ tháo quai khi cất mũ**) | Tắt nguồn | — | — |
 
 ### Các tình huống báo động
 
@@ -60,7 +60,8 @@ Toàn bộ code nằm trong `an_toan_giao_thong_2026/helmet/`. Có **3 thư mụ
 |---|---|---|
 | Mở chìa mà **không đội / không cài mũ** | 15 giây không nghe thấy gì | `CHƯA CÀI QUAI MŨ! – Không thấy mũ` (đỏ) |
 | **Tháo quai** khi đang đi | Nhận gói "chưa cài" | `CHƯA CÀI QUAI MŨ! – Hãy cài quai` (đỏ) |
-| **Mũ hết pin / ra xa xe** | Đang cài mà **5 phút 30 giây** không nghe gì | `MẤT TÍN HIỆU MŨ! – Kiểm tra pin mũ` (cam) |
+| **Cài quai hơn ~2 phút rồi mới mở chìa** (báo oan) | Mũ có thể đang ngủ 5 phút nên 15 giây đầu có thể không nghe gì | `CHƯA CÀI QUAI MŨ! – Không thấy mũ` (đỏ), tự tắt ở lần phát kế tiếp (tối đa ~5 phút). Tắt ngay: tháo quai rồi cài lại |
+| **Mũ hết pin / ra xa xe** | Đang cài mà **7 phút** không nghe gì | `MẤT TÍN HIỆU MŨ! – Kiểm tra pin mũ` (cam) |
 
 Còi: **0.5 giây kêu / 0.5 giây nghỉ**, kêu tới khi nghe được "đã cài".
 
@@ -69,7 +70,7 @@ Còi: **0.5 giây kêu / 0.5 giây nghỉ**, kêu tới khi nghe được "đã 
 ## 4. Dữ liệu chạy từ quai tới còi như thế nào
 
 ```
- Lưỡi gà ──> GPIO 4 ──> ESP32 đọc ──> đóng gói 8 byte ──> phát BLE
+ Lưỡi gà ──> GPIO 1 ──> ESP32 đọc ──> đóng gói 8 byte ──> phát BLE
  (đóng/hở)   (LOW/HIGH)  (lọc dội)    "đã cài/chưa cài"   (0.3 giây)
                                                               │
                                                               ▼  không khí
@@ -101,7 +102,7 @@ Thư mục `helmet/firmware/`:
 
 | File | Nhiệm vụ |
 |---|---|
-| `include/config.h` | **Mọi con số chỉnh được**: chân GPIO 4, 10 giây, 2 phút, 5 phút, 0.3 giây, `TEST_MODE`, `DEBUG_SERIAL` |
+| `include/config.h` | **Mọi con số chỉnh được**: chân GPIO 1, nhịp 10 giây / 5 phút / 1 phút gửi dày, số lần báo lại khi tháo, 0.3 giây, `BATTERY_ENABLED`, `TEST_MODE`, `DEBUG_SERIAL` |
 | `include/helmet_protocol.h` | Khuôn gói 8 byte ở mục 4 |
 | `src/main.cpp` | **Điều phối**: mỗi lần thức dậy làm 4 việc (dưới đây) |
 | `src/buckle_sensor.cpp` | Đọc lưỡi gà, chờ giá trị đứng yên 50 ms mới tin (lọc dội) |
@@ -116,19 +117,20 @@ thức dậy (do: bật nguồn / cài-tháo quai / hết giờ hẹn)
    ├─ 1. Đọc quai ................ buckle_sensor.cpp
    ├─ 2. Phát BLE 0.3 giây ....... ble_beacon.cpp
    ├─ 3. Tính lần thức tiếp theo:
-   │       chưa cài       → không hẹn giờ (chỉ thức khi cài quai)
-   │       vừa cài <2 phút → 10 giây
-   │       đã cài >2 phút  → 5 phút
+   │       đang cài        → 10 giây (3 phút đầu), sau đó lặp: ngủ 5 phút, gửi dày 1 phút
+   │       vừa tháo        → 3 giây (báo lại thêm 3 lần)
+   │       đã báo lại đủ   → không hẹn giờ (chỉ thức khi cài quai)
    └─ 4. Ngủ sâu ................. sleep_manager.cpp
 ```
 
-Ngủ sâu thì chip tắt gần hết. Thức dậy giống như bấm reset: chạy lại từ đầu. Chỉ vài biến đánh dấu `RTC_DATA_ATTR` là còn nhớ, ví dụ "đã cài được bao lâu".
+Ngủ sâu thì chip tắt gần hết. Thức dậy giống như bấm reset: chạy lại từ đầu. Chỉ vài biến đánh dấu `RTC_DATA_ATTR` là còn nhớ, ví dụ "còn phải báo lại mấy lần".
 
-### Hai công tắc trong `config.h`
+### Ba công tắc trong `config.h`
 
 | Công tắc | = 1 | = 0 |
 |---|---|---|
 | `TEST_MODE` | **Chế độ thử**: không ngủ, phát BLE **liên tục**. Điện thoại và Pi lúc nào cũng thấy | **Chạy thật**: ngủ sâu, phát 0.3 giây mỗi lần thức |
+| `BATTERY_ENABLED` | Đã đấu mạch đo pin vào GPIO 3: đo pin, pin cạn thì ngủ hẳn | Chưa đấu: không đo, gửi 255 |
 | `DEBUG_SERIAL` | In chữ ra Serial để xem trên laptop | Không in (đỡ tốn pin) |
 
 **Hiện đang để `TEST_MODE 1`.** Trước khi lắp lên mũ dùng thật phải đổi về `0`.
@@ -137,12 +139,13 @@ Ngủ sâu thì chip tắt gần hết. Thức dậy giống như bấm reset: c
 
 ```
    3V3 ──── điện trở 10 kΩ ────┐
-                               ├──── GPIO 4
+                               ├──── GPIO 1
    GND ──── lưỡi gà ───────────┘
 
-   Pin LiPo ── TP4056 (B+/B−) ── OUT+ → 5V,  OUT− → GND  (qua jack 2.54)
+   Pin LiPo:  dây đỏ (+) → 5V,  dây đen (−) → GND  (qua jack 2.54, KHÔNG dùng mạch sạc)
 ```
 
+- Sơ đồ chân đầy đủ (mũ + Pi) và cách đo pin: [SO_DO_CHAN_VA_PIN.md](SO_DO_CHAN_VA_PIN.md).
 - **Điện trở 10 kΩ là bắt buộc**: không có nó thì lúc ngủ sâu, tháo quai chip không thức dậy.
 - **Rút jack pin ra trước khi cắm USB nạp code.**
 
@@ -154,7 +157,7 @@ Thư mục `helmet/pi/`:
 
 | File | Nhiệm vụ |
 |---|---|
-| `config.py` | **Mọi thứ cần sửa**: MAC của mũ, chân còi, bật/tắt màn, 15 giây, 5 phút 30 giây |
+| `config.py` | **Mọi thứ cần sửa**: MAC của mũ, chân còi, bật/tắt màn, 15 giây, 7 phút, mức pin yếu 20% |
 | `ble_scanner.py` | **Tai**: quét Bluetooth liên tục, lọc đúng mũ mình, giải mã 8 byte. Chạy riêng được để thử |
 | `helmet_monitor.py` | **Bộ não**: quyết định OK hay báo động, ra lệnh cho còi và màn |
 | `buzzer.py` | **Miệng**: bật/tắt còi qua GPIO. Chưa đấu còi thì chỉ in chữ "Còi: BẬT" ra terminal |
@@ -175,7 +178,7 @@ Thư mục `helmet/pi/`:
                  │    OK    │  │ NO_HELMET  │ còi + "CHƯA CÀI – Không thấy mũ"
                  └──────────┘  └────────────┘
                    │      │
-  nghe "chưa cài"  │      │  5 phút 30 giây không nghe gì
+  nghe "chưa cài"  │      │  7 phút không nghe gì
                    ▼      ▼
           ┌───────────┐  ┌──────────┐
           │ UNBUCKLED │  │   LOST   │ còi + "MẤT TÍN HIỆU MŨ"
@@ -196,6 +199,8 @@ Thư mục `helmet/pi/`:
 | 24/11 | Minh yêu cầu **ngủ sâu** cho đỡ tốn pin → viết lại kế hoạch | Ngủ sâu thì tắt hẳn Bluetooth, không giữ kết nối được → đổi sang **phát quảng bá** |
 | 25/11 | Viết firmware mới (ngủ sâu + quảng bá) và toàn bộ code Pi (còi, màn ST7789) | Commit `376073b` trên nhánh `mu-bao-hiem-quang-ba` |
 | 26/11 | Thêm `TEST_MODE` vào firmware, viết file này | Commit `9254d40` |
+| 03/12 | Đang cài thì phát 10 giây/lần suốt (bỏ 5 phút/lần), tháo quai báo lại thêm 3 lần, Pi báo mất tín hiệu sau 60 giây, thêm công tắc `BATTERY_ENABLED` | Để còi không kêu oan và Pi không lỡ gói "chưa cài" |
+| 04/12 | Minh chốt: 3 phút đầu 10 giây/lần, sau đó lặp ngủ 5 phút → gửi dày 1 phút. Pi báo mất tín hiệu sau 7 phút, hiện pin mũ yếu dưới 20% | Đỡ tốn pin. Đổi lại: cài quai hơn ~2 phút mới mở chìa thì còi có thể kêu oan |
 
 ---
 
@@ -242,7 +247,7 @@ Bước trước xong mới sang bước sau. Hỏng ở bước nào thì biế
 
 1. **Còi**: loại chủ động hay thụ động? Cắm chân nào của Pi?
 2. **Chân DC, RST của màn** cắm chân GPIO nào của Pi?
-3. **Đề xuất của Claude:** tháo quai thì gửi "chưa cài" thêm 2 lần (cách 10 giây) rồi mới ngủ hẳn. Bây giờ mới gửi 1 lần, Pi lỡ mất thì phải 5 phút 30 giây sau mới báo. → **Minh chưa trả lời.**
+3. ~~Tháo quai thì gửi "chưa cài" thêm vài lần~~ → **Đã chốt 03/12:** gửi lại thêm 3 lần, cách 3 giây.
 4. Bỏ hay giữ khối `TEST_MODE` trong code?
 
 ---

@@ -28,3 +28,8 @@ void sleep_now(bool buckled, uint32_t timer_s) {
 
     esp_deep_sleep_start();   // Ngủ. Không bao giờ chạy tới dòng sau.
 }
+
+void sleep_forever() {
+    // Không bật nguồn đánh thức nào -> ngủ tới khi mất điện / bấm RESET
+    esp_deep_sleep_start();
+}

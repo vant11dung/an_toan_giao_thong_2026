@@ -39,15 +39,15 @@ Mỗi bước trong mục 8 đều ghi rõ **ai làm** và **xong khi nào**.
 | Câu hỏi | Chốt |
 |---|---|
 | Thời gian Pi chờ tín hiệu khi mở chìa | **15 giây** |
-| Gửi lại khi đang cài quai | **2 phút đầu sau khi cài: mỗi 10 giây. Sau đó: mỗi 5 phút** |
+| Gửi lại khi đang cài quai | **3 phút đầu sau khi cài: mỗi 10 giây. Sau đó lặp: ngủ 5 phút, rồi gửi mỗi 10 giây trong 1 phút** (chốt lại 04/12) |
 | Đang chạy mà tháo quai | **Báo ngay** (ESP32 tự thức dậy khi quai mở) |
-| Quá 5 phút không nhận tín hiệu | Kêu còi + hiện cảnh báo |
+| Đang cài mà quá 7 phút không nhận tín hiệu (đổi 04/12) | Kêu còi + hiện cảnh báo |
 | Cảm biến quai | Công tắc từ (lưỡi gà): cài quai = thông mạch |
 | Pin mũ | LiPo **503035, 3.7 V, 500 mAh** (1.85 Wh) |
 | Màn hình trên xe | **ST7789 1.54" IPS 240×240, SPI** (chốt 25/11) |
 | Còi | Cắm vào GPIO của Pi (loại còi, chân cụ thể: chưa báo) |
 | Mạch ESP32 | **ESP32-C3 Super Mini** |
-| Sạc pin | **TP4056, đã chỉnh 0.5 A**. Pin nối ESP32 qua **jack 2.54**, hết pin thì rút ra cắm sạc |
+| Sạc pin | **Không dùng mạch sạc trên mũ** (đổi 30/11, trước là TP4056). Pin nối thẳng ESP32 qua **jack 2.54**, hết pin thì rút ra sạc ngoài. Xem `SO_DO_CHAN_VA_PIN.md` mục 1.5 |
 | Nút tắt còi tạm | **Không cần** |
 
 ---
@@ -67,42 +67,37 @@ Pi **quét liên tục** và nghe thấy. Không cần kết nối.
 ### 4.2 Ba trạng thái của mũ
 
 ```
-                 cài quai (chân GPIO đổi → thức dậy)
-   ┌──────────────┐ ─────────────────────────────> ┌──────────────────────┐
-   │  CHƯA CÀI    │                                │  VỪA CÀI (2 phút đầu)│
-   │ ngủ sâu hẳn  │ <───────────────────────────── │  thức mỗi 10 giây    │
-   │ KHÔNG hẹn giờ│      tháo quai: gửi "chưa cài" │  gửi "đã cài"        │
-   └──────────────┘      ngay rồi ngủ hẳn          └──────────────────────┘
-          ▲                                                  │ hết 2 phút
-          │              tháo quai: gửi "chưa cài"           ▼
-          │              ngay rồi ngủ hẳn          ┌──────────────────────┐
-          └─────────────────────────────────────── │  ĐANG CÀI            │
-                                                   │  thức mỗi 5 phút     │
-                                                   │  gửi "đã cài"        │
-                                                   └──────────────────────┘
+   ┌──────────────┐   cài quai (chân GPIO đổi → thức)   ┌──────────────────┐
+   │  CHƯA CÀI    │ ──────────────────────────────────> │  ĐANG CÀI        │
+   │ ngủ sâu hẳn  │                                     │  10 s/lần (3 ph) │
+   │ KHÔNG hẹn giờ│            ┌──────────────────┐     │  rồi ngủ 5, gửi 1│
+   └──────────────┘            │  VỪA THÁO        │     └──────────────────┘
+          ▲                    │  gửi "chưa cài"  │               │
+          │   đã báo lại đủ    │  ngay, rồi thêm  │   tháo quai   │
+          └─────────────────── │  3 lần cách 3 s  │ <─────────────┘
+                               └──────────────────┘
 ```
 
 - **Chưa cài:** ngủ sâu, **không hẹn giờ**, chỉ thức khi quai được cài. Mũ để trên kệ gần như không tốn pin.
-- **Vừa cài:** 2 phút đầu gửi dày (10 giây/lần) để lúc mở chìa, Pi bắt được trong 15 giây.
-- **Đang cài:** 5 phút/lần, báo "vẫn đang cài".
-- **Tháo quai bất kỳ lúc nào:** ESP32 thức dậy ngay nhờ chân GPIO, gửi "chưa cài", rồi ngủ hẳn.
+- **Đang cài:** 3 phút đầu 10 giây/lần, nên mở chìa trong khoảng 2 phút sau khi cài là Pi bắt được (đã trừ lúc Pi khởi động). Sau đó lặp: ngủ 5 phút, gửi dày 1 phút, cho đỡ tốn pin.
+- **Vừa tháo:** ESP32 thức dậy ngay nhờ chân GPIO, gửi "chưa cài", gửi lại thêm 3 lần cách 3 giây (phòng Pi lỡ), rồi ngủ hẳn. Cài lại giữa chừng thì về "đang cài" ngay.
 
 ### 4.3 Mỗi lần thức dậy làm gì
 
 1. Đọc công tắc quai, chờ ~50 ms đọc lại cho chắc (lọc dội).
 2. Phát gói quảng bá ~0.3 giây (khoảng 10 gói, phòng Pi bỏ lỡ 1–2 gói).
-3. Tính lần thức tiếp theo (10 giây / 5 phút / không hẹn) và đặt chân GPIO để thức khi quai đổi.
+3. Tính lần thức tiếp theo (10 giây / 5 phút / 3 giây / không hẹn) và đặt chân GPIO để thức khi quai đổi.
 4. Ngủ sâu.
 
-Bộ đếm "đã cài được bao lâu" lưu trong **bộ nhớ RTC** (vùng nhớ không mất khi ngủ sâu).
+Bộ đếm "còn mấy lần gửi dày" và "còn phải báo lại mấy lần" lưu trong **bộ nhớ RTC** (vùng nhớ không mất khi ngủ sâu).
 
 ### 4.4 Chân cắm
 
 | Linh kiện | Chân ESP32-C3 | Ghi chú |
 |---|---|---|
-| Công tắc từ | **GPIO 4** + GND | C3 chỉ cho **GPIO 0–5** đánh thức từ ngủ sâu, nên phải dùng 1 trong các chân này |
-| Điện trở kéo lên (**bắt buộc**) | GPIO 4 → 3V3, **10 kΩ** | Lúc ngủ mà đang cài quai, thư viện ESP tự bật kéo **xuống** ~45 kΩ trong chip. Điện trở ngoài phải nhỏ hơn hẳn (10 kΩ) thì tháo quai chân mới lên HIGH để đánh thức chip. 470 kΩ – 1 MΩ **không chạy**. Tháo quai mà không báo ngay thì đổi 4.7 kΩ |
-| Pin LiPo | Chân **5V** + GND (qua TP4056 OUT+/OUT−, jack 2.54) | **KHÔNG** cắm thẳng vào 3V3 (pin đầy 4.2 V làm hỏng chip) |
+| Công tắc từ | **GPIO 1** + GND | C3 chỉ cho **GPIO 0–5** đánh thức từ ngủ sâu, nên phải dùng 1 trong các chân này |
+| Điện trở kéo lên (**bắt buộc**) | GPIO 1 → 3V3, **10 kΩ** | Lúc ngủ mà đang cài quai, thư viện ESP tự bật kéo **xuống** ~45 kΩ trong chip. Điện trở ngoài phải nhỏ hơn hẳn (10 kΩ) thì tháo quai chân mới lên HIGH để đánh thức chip. 470 kΩ – 1 MΩ **không chạy**. Tháo quai mà không báo ngay thì đổi 4.7 kΩ |
+| Pin LiPo | Chân **5V** + GND (nối thẳng, qua jack 2.54) | **KHÔNG** cắm thẳng vào 3V3 (pin đầy 4.2 V làm hỏng chip) |
 
 ### 4.5 Gói tin quảng bá (dự kiến, chốt trong tài liệu hợp đồng)
 
@@ -140,7 +135,7 @@ Pi chỉ nhận gói từ **đúng MAC của mũ mình** (cấu hình trong Pi),
 
 | Khoản | Cách tính | mAh/ngày |
 |---|---|---|
-| Thức dậy phát BLE | mỗi chuyến: 12 lần (2 phút đầu) + 12 lần (5 phút/lần) + 2 lần cài/tháo ≈ 26 lần × 2 chuyến × 0.004 | **0.2** |
+| Thức dậy phát BLE | mỗi chuyến: 18 lần (3 phút đầu) + ~67 lần (7 lần mỗi 6 phút) + 5 lần cài/tháo ≈ 90 lần × 2 chuyến × 0.004 | **0.7** |
 | Kéo lên 10 kΩ khi đang cài | 330 µA × 2 giờ | **0.7** |
 | Ngủ (chip + LDO) | 50 µA × 24 giờ | **1.2** |
 | Đèn nguồn nếu **không gỡ** | 2 mA × 24 giờ | **48** |
@@ -148,20 +143,21 @@ Pi chỉ nhận gói từ **đúng MAC của mũ mình** (cấu hình trong Pi),
 | Trường hợp | Tổng | Pin 400 mAh dùng được |
 |---|---|---|
 | Để nguyên mạch (còn đèn nguồn) | ~50 mAh/ngày | **~8 ngày** |
-| **Gỡ đèn nguồn** | ~2.1 mAh/ngày | **~6 tháng** (thực tế ít hơn do pin LiPo tự xả ~2–3%/tháng) |
+| **Gỡ đèn nguồn** | ~2.6 mAh/ngày | **~5 tháng** (thực tế ít hơn do pin LiPo tự xả ~2–3%/tháng) |
 
 ### 5.3 Kết luận
 
-1. **Việc quan trọng nhất là gỡ đèn nguồn trên mạch ESP32.** Số lần thức dậy gần như không ảnh hưởng.
-2. Sau đó, phần tốn nhất là **IC ổn áp chờ** (1.2 mAh/ngày). Muốn hơn nữa thì thay mạch ổn áp dòng chờ thấp. Chưa cần làm.
+1. **Việc quan trọng nhất là gỡ đèn nguồn trên mạch ESP32.** Không gỡ thì các khoản khác không đáng kể.
+2. Sau đó, phần tốn nhất là **IC ổn áp chờ** (1.2 mAh/ngày). Thức dậy phát BLE chỉ tốn 0.7 mAh/ngày.
 3. Nếu hay **treo mũ lên xe mà vẫn cài quai** thì mũ ở trạng thái "đang cài" cả ngày:
-   - Thức 288 lần/ngày ≈ 1.2 mAh, cộng điện trở 10 kΩ: 330 µA × 24 h ≈ 8 mAh → tổng ~10 mAh/ngày, chỉ dùng được **~5–6 tuần**.
+   - Thức ~1680 lần/ngày ≈ 6.7 mAh, cộng điện trở 10 kΩ ≈ 8 mAh và dòng ngủ 1.2 mAh → tổng ~16 mAh/ngày, chỉ dùng được **~3–4 tuần**.
    - Không treo mũ mà vẫn cài quai thì không bị khoản này.
 4. Code sẽ hạ xung CPU xuống 80 MHz và tắt mọi thứ không cần (Serial, LED) khi chạy bằng pin.
 
 ### 5.4 Lưu ý an toàn về pin
 
-- Pin LiPo cần **mạch sạc có bảo vệ** (TP4056 loại 6 chân, có chip DW01). Minh đã chỉnh dòng sạc 0.5 A cho pin 500 mAh.
+- **Không còn TP4056 trên mũ** (30/11): sạc pin bằng bộ sạc ngoài, và mất chức năng chống xả cạn của chip DW01.
+  → Kiểm tra pin có mạch bảo vệ riêng không, và nên cho ESP32 tự đo pin, tự dừng khi pin < 3.4 V. Chi tiết: `SO_DO_CHAN_VA_PIN.md` mục 1.4 và 3.2.
 - Nhiều mạch C3 Super Mini **không có điốt** giữa cổng USB và chân 5V. Cắm USB để nạp code trong khi pin đang nối vào chân 5V thì có thể **đẩy 5V ngược vào pin** → nguy hiểm.
   → **Tháo pin ra trước khi cắm USB nạp code**, cho tới khi kiểm tra sơ đồ mạch của bạn.
 
@@ -183,24 +179,24 @@ Pi chỉ nhận gói từ **đúng MAC của mũ mình** (cấu hình trong Pi),
                 ▼                            │       ▲
         ┌───────────────┐ <──────────────────┘       │
         │  CẢNH BÁO     │  - nhận "chưa cài"         │
-        │  còi bíp bíp  │  - quá 5 phút 30 giây      │
+        │  còi bíp bíp  │  - quá 7 phút              │
         │  màn hiện lý  │    không nhận gói nào      │
         │  do cảnh báo  │ ───────────────────────────┘
         └───────────────┘   nhận "đã cài" → tắt còi
 ```
 
 - 15 giây tính **từ lúc chương trình trên Pi chạy**, không phải từ lúc vặn chìa. Pi khởi động mất khoảng 20–40 giây, sẽ đo ở bước 7.
-- Ngưỡng "mất tín hiệu" để **5 phút 30 giây** (5 phút + 30 giây dư), phòng gói đến trễ hoặc bị mất.
+- Ngưỡng "mất tín hiệu" để **7 phút** (5 phút ngủ + lỡ cả đợt gửi dày 1 phút), phòng gói đến trễ hoặc bị mất.
 - Màn hình hiện **2 loại** lời cảnh báo khác nhau:
   - `CHUA CAI QUAI MU!`: nhận được gói "chưa cài", hoặc hết 15 giây đầu mà không thấy mũ.
-  - `MAT TIN HIEU MU!`: đang OK rồi tự nhiên quá 5 phút 30 giây không nhận gì.
+  - `MAT TIN HIEU MU!`: đang OK rồi tự nhiên quá 7 phút không nhận gì.
 - Còi: **bíp ngắt quãng** (0.5 giây kêu / 0.5 giây nghỉ), kêu cho tới khi nhận "đã cài". Muốn kiểu khác thì sửa sau.
 
 ### 6.2 Các file trên Pi (mỗi file một việc)
 
 | File | Nhiệm vụ |
 |---|---|
-| `config.py` | MAC của mũ, chân GPIO còi, các mốc thời gian (15 s, 5 phút 30 giây) |
+| `config.py` | MAC của mũ, chân GPIO còi, các mốc thời gian (15 s, 60 s) |
 | `ble_scanner.py` | Quét BLE, lọc đúng mũ, giải mã gói → "đã cài / chưa cài" |
 | `helmet_monitor.py` | **Bộ não**: 3 trạng thái ở trên, quyết định khi nào cảnh báo |
 | `buzzer.py` | Bật/tắt còi qua GPIO |
@@ -220,7 +216,7 @@ an_toan_giao_thong_2026/
 └── helmet/
     ├── ble_test/                    # GIỮ NGUYÊN: test lưỡi gà + BLE với điện thoại
     ├── firmware/                    # SẼ VIẾT LẠI: ngủ sâu + quảng bá
-    │   ├── include/config.h         #   chân, mốc thời gian (10 s, 2 phút, 5 phút)
+    │   ├── include/config.h         #   chân, mốc thời gian (10 s, 5 phút, 3 s)
     │   ├── include/helmet_protocol.h#   gói 8 byte ở mục 4.5
     │   └── src/
     │       ├── main.cpp             #   thức dậy → đọc quai → phát → ngủ
@@ -240,7 +236,7 @@ Code cũ trong `helmet/firmware/` và `helmet/pi/` (kiểu kết nối GATT) s�
 |---|---|---|---|
 | 1 | Chạy `helmet/ble_test` (đã có) với lưỡi gà + nRF Connect | Minh | Đưa nam châm vào/ra, điện thoại thấy đổi đúng |
 | 2 | Viết firmware mới: ngủ sâu + quảng bá + 3 trạng thái | Claude | ✅ 25/11 |
-| 2b | Nạp firmware mới, xem gói quảng bá trên nRF Connect (tab Scanner) | Minh | Cài quai → thấy gói dày 10 s; tháo → có ngay gói "chưa cài" rồi im |
+| 2b | Nạp firmware mới, xem gói quảng bá trên nRF Connect (tab Scanner) | Minh | Cài quai → thấy gói dày 10 s trong 3 phút, rồi lặp im 5 phút / dày 1 phút; tháo → có ngay gói "chưa cài", lặp lại 3 lần rồi im |
 | 3 | Gỡ đèn nguồn trên mạch ESP32, đo dòng lúc ngủ bằng đồng hồ (thang µA) | Minh | Có số đo → Claude tính lại mục 5 |
 | 4 | Viết `ble_scanner.py`: quét và in trạng thái mũ ra terminal | Claude | ✅ 25/11 |
 | 4b | Chạy trên Pi (`pip install bleak`) | Minh | Terminal in đúng đã cài / chưa cài |
@@ -248,17 +244,17 @@ Code cũ trong `helmet/firmware/` và `helmet/pi/` (kiểu kết nối GATT) s�
 | 5b | Đấu còi vào Pi, báo Claude chân GPIO + loại còi | Minh | Test đủ 3 tình huống: không đội mũ, tháo quai, tắt nguồn mũ |
 | 6 | Viết `display.py` cho màn ST7789 | Claude | ✅ 25/11 |
 | 7 | Cài `helmet-monitor.service`, test thật trên xe: vặn chìa → đo thời gian Pi khởi động | Minh + Claude | Vặn chìa không đội mũ → còi kêu |
-| 8 | (Tuỳ chọn) Đo % pin mũ, hiện pin yếu lên màn | Claude | — |
+| 8 | Đo % pin mũ, hiện pin yếu (dưới 20%) lên màn | Claude | ✅ 04/12 (chưa test trên phần cứng) |
 
 ---
 
 ## 9. Rủi ro đã biết (Minh đã chọn chấp nhận)
 
-**Cài quai rồi chờ hơn 2 phút mới mở chìa** → mũ đã chuyển sang 5 phút/lần → Pi chờ 15 giây không thấy → **còi kêu oan**, lâu nhất tới 5 phút.
+**Quên tháo quai khi cất mũ** → mũ cứ ngủ 5 phút, gửi 1 phút cả ngày lẫn đêm → hết pin sau khoảng **3–4 tuần** (mục 5.3).
+Cách tránh: cất mũ thì tháo quai.
 
-Cách xử lý khi gặp: **tháo quai ra cài lại** → mũ gửi ngay và quay lại chế độ 10 giây/lần → còi tắt.
-
-Nếu thấy hay bị thì đổi sang "mỗi 10 giây suốt lúc cài quai": chỉ tốn thêm khoảng 1–2 mAh/ngày, pin vẫn dùng được nhiều tháng.
+**Cài quai hơn ~2 phút rồi mới mở chìa** → mũ có thể đang ngủ 5 phút, Pi chờ 15 giây không thấy → còi kêu oan, tối đa ~5 phút.
+Cách tắt ngay: tháo quai rồi cài lại (mũ báo "đã cài" ngay và gửi dày lại 3 phút).
 
 ---
 
